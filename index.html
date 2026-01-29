@@ -372,7 +372,7 @@
                     const video = document.createElement('video');
                     video.src = url;
                     video.controls = true;
-                    video.setAttribute('playsinline', '');
+                    video.setAttribute('playsinline', ''); // For mobile
                     mediaWrapper.appendChild(video);
                 } else {
                     const img = document.createElement('img');
