@@ -226,6 +226,24 @@
             font-size: 0.9rem;
         }
 
+        /* Debug Logger */
+        #debug-log {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            color: #ff3333;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 10px;
+            box-sizing: border-box;
+            z-index: 9999;
+            display: none;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
         /* Utility */
         .hidden {
             display: none !important;
@@ -242,7 +260,7 @@
     </header>
 
     <main id="main-container">
-        <!-- DEFAULT LANDING (No ID) -->
+        <!-- DEFAULT LANDING (No ID) - Hidden initially by script if ID present, but visible fallback -->
         <div id="landing-view" class="hero-section hidden">
             <h1>Share Smarter with <span style="color: var(--secondary)">ShareQR</span></h1>
             <p>The easiest way to generate and share QR codes for your content. Secure, fast, and reliable. Download the
@@ -250,8 +268,8 @@
             <a href="#" class="cta-button">Download for Android</a>
         </div>
 
-        <!-- LOADING STATE -->
-        <div id="loading-view" class="state-container hidden">
+        <!-- LOADING STATE - Visible by default to prevent blank screen -->
+        <div id="loading-view" class="state-container">
             <div class="spinner"></div>
             <p>Fetching content...</p>
         </div>
@@ -259,7 +277,7 @@
         <!-- ERROR STATE -->
         <div id="error-view" class="state-container hidden">
             <h2 style="color: var(--error)">Content Not Found</h2>
-            <p>The link may be expired, broken, or the content was removed.</p>
+            <p id="error-message">The link may be expired, broken, or the content was removed.</p>
             <a href="/" class="cta-button">Go Home</a>
         </div>
 
@@ -283,17 +301,50 @@
         </div>
     </main>
 
+    <div id="debug-log"></div>
+
     <footer>
         &copy; 2026 ShareQR. All rights reserved.
     </footer>
 
     <script>
-        // --- CONFIGURATION ---
-        const SUPABASE_URL = 'https://uemejsbgcgrulexwktir.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_dWqiec8r7R2jPU8koTZuCw_yKIlUqQD'; // Pulled from app source
+        // --- GLOBAL ERROR HANDLING ---
+        function logError(msg) {
+            const logEl = document.getElementById('debug-log');
+            if (logEl) {
+                logEl.style.display = 'block';
+                logEl.innerHTML += `<div>[ERROR] ${msg}</div>`;
+            }
+            console.error(msg);
+        }
 
-        // Initialize Client
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        window.onerror = function (msg, url, lineNo, columnNo, error) {
+            const string = msg.toLowerCase();
+            const substring = "script error";
+            if (string.indexOf(substring) > -1) {
+                logError('Script Error: See Browser Console for Detail');
+            } else {
+                const message = [
+                    'Message: ' + msg,
+                    'URL: ' + url,
+                    'Line: ' + lineNo,
+                    'Column: ' + columnNo,
+                    'Error object: ' + JSON.stringify(error)
+                ].join(' - ');
+                logError(message);
+            }
+            // Ensure error view is shown if we crash
+            const loadingView = document.getElementById('loading-view');
+            const errorView = document.getElementById('error-view');
+            if (loadingView && errorView) {
+                loadingView.classList.add('hidden');
+                errorView.classList.remove('hidden');
+                errorView.style.display = 'flex';
+                const errText = document.getElementById('error-message');
+                if (errText) errText.innerText = "Something went wrong loading the page.";
+            }
+            return false;
+        };
 
         // --- DOM ELEMENTS ---
         const landingView = document.getElementById('landing-view');
@@ -306,29 +357,69 @@
         const dateEl = document.getElementById('content-date');
         const mediaWrapper = document.getElementById('media-wrapper');
         const downloadBtn = document.getElementById('download-btn');
+        const errorMessage = document.getElementById('error-message');
+
+        // --- CONFIGURATION ---
+        const SUPABASE_URL = 'https://uemejsbgcgrulexwktir.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_dWqiec8r7R2jPU8koTZuCw_yKIlUqQD';
+
+        // Initialize Client safely
+        let supabaseClient = null;
+        try {
+            if (window.supabase) {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            } else {
+                throw new Error("Supabase library not loaded");
+            }
+        } catch (e) {
+            logError("Failed to initialize Supabase: " + e.message);
+        }
 
         // --- LOGIC ---
         document.addEventListener('DOMContentLoaded', async () => {
             const urlParams = new URLSearchParams(window.location.search);
             const contentId = urlParams.get('id');
 
+            // If no ID, show landing page, hide loading
             if (!contentId) {
                 showView(landingView);
                 return;
             }
 
-            // Fetch content
-            showView(loadingView);
+            // We are already showing loading-view by default if ID exists (because logic didn't hit above return)
+            // But let's ensure it just in case
+            // showView(loadingView); // already visible
+
+            if (!supabaseClient) {
+                showView(errorView);
+                errorMessage.innerText = "Database connection unavailable.";
+                return;
+            }
 
             try {
-                const { data, error } = await supabase
+                const { data, error } = await supabaseClient
                     .from('qr_items')
                     .select('*')
                     .eq('id', contentId)
                     .single();
 
-                if (error || !data) {
-                    console.error('Data fetch error:', error);
+                if (error) {
+                    console.error('Supabase Error:', error);
+                    // Check specifically for row not found vs network/auth error
+                    if (error.code === 'PGRST116') { // JSON object returned null (0 rows)
+                        errorMessage.innerText = "This content does not exist or has been deleted.";
+                    } else {
+                        errorMessage.innerText = "Error fetching data: " + error.message;
+                        // Hint about RLS if it's a permission denied
+                        if (error.message.includes('policy') || error.code === '42501') {
+                            logError("RLS Permission Denied. Please enable public read access on 'qr_items'.");
+                        }
+                    }
+                    showView(errorView);
+                    return;
+                }
+
+                if (!data) {
                     showView(errorView);
                     return;
                 }
@@ -338,17 +429,29 @@
 
             } catch (err) {
                 console.error('Unexpected error:', err);
+                logError(err.message);
                 showView(errorView);
             }
         });
 
         function showView(element) {
-            [landingView, loadingView, errorView, contentView].forEach(el => el.classList.add('hidden'));
-            element.classList.remove('hidden');
-            // If showing content, ensure flex/block display
-            if (element === contentView) element.style.display = 'block';
-            else if (element === landingView) element.style.display = 'block';
-            else if (!element.classList.contains('hidden')) element.style.display = 'flex';
+            // Hide all first
+            [landingView, loadingView, errorView, contentView].forEach(el => {
+                if (el) el.classList.add('hidden');
+            });
+
+            if (element) {
+                element.classList.remove('hidden');
+
+                // Restore display property override from CSS class
+                if (element === contentView) {
+                    element.style.display = 'block';
+                } else if (element === landingView) {
+                    element.style.display = 'block';
+                } else {
+                    element.style.display = 'flex';
+                }
+            }
         }
 
         function renderContent(item) {
@@ -363,8 +466,9 @@
             mediaWrapper.innerHTML = '';
             if (item.file_url) {
                 const url = item.file_url;
+                // Simple extension check - in production better to use metadata or try/catch generic video
                 const ext = url.split('.').pop().split('?')[0].toLowerCase();
-                const isVideo = ['mp4', 'webm', 'ogg', 'mov'].includes(ext);
+                const isVideo = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv'].includes(ext);
 
                 downloadBtn.href = url;
 
@@ -372,12 +476,14 @@
                     const video = document.createElement('video');
                     video.src = url;
                     video.controls = true;
-                    video.setAttribute('playsinline', ''); // For mobile
+                    video.setAttribute('playsinline', '');
+                    video.style.width = '100%';
                     mediaWrapper.appendChild(video);
                 } else {
                     const img = document.createElement('img');
                     img.src = url;
                     img.alt = item.title;
+                    img.style.maxWidth = '100%';
                     mediaWrapper.appendChild(img);
                 }
             } else {
