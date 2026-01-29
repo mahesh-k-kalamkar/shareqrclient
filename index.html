@@ -480,10 +480,11 @@
 
             try {
                 const request = supabase
-                    .from('qr_items')
-                    .select('*')
-                    .eq('id', id)
-                    .single();
+  .from('qr_items')
+  .select('*')
+  .eq('id', id)
+  .maybeSingle();
+
 
                 const { data, error } = await Promise.race([request, timeout]);
 
@@ -493,7 +494,7 @@
                     return;
                 }
 
-                if (!data) {
+                if (!data || Object.keys(data).length === 0) {
                     log("No data returned (Empty).");
                     showError("Content Not Found", "This QR code link may be expired or deleted.");
                     return;
