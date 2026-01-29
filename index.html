@@ -5,202 +5,262 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ShareQR - Content Viewer</title>
+    <!-- Supabase Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@500;700&display=swap"
+        rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
     <style>
         :root {
-            --primary: #6200EE;
-            --primary-variant: #3700B3;
-            --secondary: #03DAC6;
-            --background: #121212;
-            --surface: #1E1E1E;
-            --error: #CF6679;
-            --on-primary: #FFFFFF;
-            --on-background: #E1E1E1;
-            /* Slightly softened white */
-            --on-surface: #E1E1E1;
-            --gray: #888888;
+            /* Premium Dark Theme Palette */
+            --background: #0F172A;
+            /* Deep Blue-Grey */
+            --surface: #1E293B;
+            --surface-hover: #334155;
+            --primary: #6366f1;
+            /* Indigo */
+            --primary-glow: rgba(99, 102, 241, 0.4);
+            --secondary: #10b981;
+            /* Emerald */
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --border: rgba(255, 255, 255, 0.1);
+            --error: #EF4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
         }
 
         body {
-            font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Inter', sans-serif;
             background-color: var(--background);
-            color: var(--on-background);
+            color: var(--text-main);
             margin: 0;
-            padding: 0;
             line-height: 1.6;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
         }
 
-        /* Premium Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: var(--background);
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: var(--surface);
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--primary);
-        }
-
+        /* --- Header --- */
         header {
-            background-color: rgba(30, 30, 30, 0.95);
-            backdrop-filter: blur(10px);
-            padding: 1rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 1.5rem;
             position: sticky;
             top: 0;
             z-index: 100;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        .logo {
+        .brand {
+            font-family: 'Outfit', sans-serif;
             font-size: 1.5rem;
             font-weight: 700;
-            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            letter-spacing: -0.5px;
+            text-decoration: none;
         }
 
+        /* --- Main Layout --- */
         main {
-            padding: 2rem;
-            max-width: 900px;
-            margin: 0 auto;
             flex: 1;
+            padding: 2rem 1rem;
             width: 100%;
-            box-sizing: border-box;
+            max-width: 800px;
+            margin: 0 auto;
             display: flex;
             flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
+            gap: 2rem;
         }
 
-        /* Cards */
-        .content-card {
-            background-color: var(--surface);
-            border-radius: 16px;
+        /* --- Components --- */
+        .card {
+            background: var(--surface);
+            border-radius: 24px;
+            border: 1px solid var(--border);
             padding: 2rem;
-            width: 100%;
-            max-width: 600px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            text-align: left;
-            opacity: 0;
-            transform: translateY(20px);
-            animation: fadeIn 0.5s forwards;
-            display: none;
-            /* Hidden by default */
-        }
-
-        @keyframes fadeIn {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .hero-section {
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
             text-align: center;
-            max-width: 700px;
+            overflow: hidden;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .media-viewer {
+            width: 100%;
+            background: #000;
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            min-height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .media-viewer img,
+        .media-viewer video {
+            max-width: 100%;
+            max-height: 500px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
         }
 
         h1 {
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            margin: 0 0 0.5rem 0;
             line-height: 1.2;
-            font-weight: 800;
         }
 
-        h2 {
-            font-size: 1.8rem;
-            margin-bottom: 0.5rem;
-            color: var(--on-surface);
-        }
-
-        p {
+        .description {
+            color: var(--text-muted);
             font-size: 1.1rem;
-            color: #AAA;
             margin-bottom: 2rem;
         }
 
-        /* Buttons */
-        .cta-button {
+        .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, var(--primary), var(--primary-variant));
+            gap: 0.8rem;
+            background: var(--primary);
             color: white;
-            padding: 0.8rem 2rem;
-            text-decoration: none;
-            border-radius: 50px;
+            padding: 1rem 2rem;
+            border-radius: 14px;
             font-weight: 600;
-            letter-spacing: 0.5px;
-            box-shadow: 0 4px 15px rgba(98, 0, 238, 0.4);
-            transition: all 0.3s ease;
+            text-decoration: none;
+            transition: all 0.2s;
             border: none;
             cursor: pointer;
+            width: 100%;
+            max-width: 400px;
             font-size: 1rem;
+            box-shadow: 0 4px 15px var(--primary-glow);
         }
 
-        .cta-button:hover {
+        .btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(98, 0, 238, 0.6);
             filter: brightness(1.1);
         }
 
-        /* Media */
-        .media-container {
-            width: 100%;
+        .btn-secondary {
+            background: var(--surface-hover);
+            box-shadow: none;
+            margin-top: 1rem;
+        }
+
+        /* --- Branding Section --- */
+        .branding-section {
+            background: linear-gradient(180deg, var(--surface) 0%, rgba(30, 41, 59, 0) 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            border: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+
+        .branding-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+            text-align: left;
+        }
+
+        .service-item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1rem;
             border-radius: 12px;
-            overflow: hidden;
-            background-color: #000;
-            margin-bottom: 1.5rem;
-            position: relative;
-            min-height: 200px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .service-item i {
+            color: var(--primary);
+        }
+
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .contact-btn {
+            background: var(--surface-hover);
+            color: var(--text-main);
+            padding: 0.8rem;
+            border-radius: 12px;
+            text-decoration: none;
+            font-size: 1.5rem;
             display: flex;
             justify-content: center;
             align-items: center;
+            transition: 0.2s;
         }
 
-        .media-container img,
-        .media-container video {
-            width: 100%;
-            height: auto;
-            max-height: 500px;
-            object-fit: contain;
-            display: block;
+        .contact-btn:hover {
+            background: var(--primary);
+            color: white;
         }
 
-        /* Loading & States */
-        .state-container {
+        /* --- Footer --- */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+            margin-top: auto;
+        }
+
+        /* --- States --- */
+        .loading {
+            min-height: 400px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            min-height: 300px;
+            color: var(--text-muted);
         }
 
         .spinner {
-            width: 40px;
-            height: 40px;
+            width: 50px;
+            height: 50px;
             border: 4px solid rgba(255, 255, 255, 0.1);
-            border-left-color: var(--secondary);
+            border-left-color: var(--primary);
             border-radius: 50%;
             animation: spin 1s linear infinite;
-            margin-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .hidden {
+            display: none !important;
         }
 
         @keyframes spin {
@@ -209,44 +269,43 @@
             }
         }
 
-        .meta-info {
-            font-size: 0.9rem;
-            color: var(--gray);
-            margin-top: 1rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            padding-top: 1rem;
-            display: flex;
-            justify-content: space-between;
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
-        footer {
-            text-align: center;
-            padding: 2rem;
-            color: var(--gray);
-            font-size: 0.9rem;
-        }
+        /* --- Mobile Tweaks --- */
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.75rem;
+            }
 
-        /* Debug Logger */
-        #debug-log {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            background: rgba(0, 0, 0, 0.8);
-            color: #ff3333;
-            font-family: monospace;
-            font-size: 12px;
-            padding: 10px;
-            box-sizing: border-box;
-            z-index: 9999;
-            display: none;
-            max-height: 150px;
-            overflow-y: auto;
-        }
+            .card {
+                padding: 1.5rem;
+                border-radius: 20px;
+                border: none;
+                background: transparent;
+                box-shadow: none;
+            }
 
-        /* Utility */
-        .hidden {
-            display: none !important;
+            .media-viewer {
+                border-radius: 12px;
+            }
+
+            .contact-grid {
+                gap: 0.5rem;
+            }
+
+            main {
+                padding: 1rem 0;
+            }
         }
     </style>
 </head>
@@ -254,242 +313,212 @@
 <body>
 
     <header>
-        <div class="logo">ShareQR</div>
-        <a href="https://play.google.com/store/apps" class="cta-button"
-            style="padding: 0.5rem 1.2rem; font-size: 0.9rem;">Get App</a>
+        <a href="#" class="brand">ShareQR</a>
+        <a href="https://bharatteck.com" target="_blank"
+            style="color: var(--text-muted); text-decoration: none; font-size: 0.9rem;">
+            Visit Website <i class="fa-solid fa-arrow-up-right-from-square"
+                style="font-size: 0.8rem; margin-left: 5px;"></i>
+        </a>
     </header>
 
     <main id="main-container">
-        <!-- DEFAULT LANDING (No ID) - Hidden initially by script if ID present, but visible fallback -->
-        <div id="landing-view" class="hero-section hidden">
-            <h1>Share Smarter with <span style="color: var(--secondary)">ShareQR</span></h1>
-            <p>The easiest way to generate and share QR codes for your content. Secure, fast, and reliable. Download the
-                app to get started.</p>
-            <a href="#" class="cta-button">Download for Android</a>
-        </div>
 
-        <!-- LOADING STATE - Visible by default to prevent blank screen -->
-        <div id="loading-view" class="state-container">
+        <!-- LOADING VIEW -->
+        <div id="loading-view" class="loading">
             <div class="spinner"></div>
-            <p>Fetching content...</p>
+            <p>Fetching content securely...</p>
         </div>
 
-        <!-- ERROR STATE -->
-        <div id="error-view" class="state-container hidden">
-            <h2 style="color: var(--error)">Content Not Found</h2>
-            <p id="error-message">The link may be expired, broken, or the content was removed.</p>
-            <a href="/" class="cta-button">Go Home</a>
+        <!-- LANDING / ERROR VIEW -->
+        <div id="error-view" class="card hidden">
+            <div style="font-size: 4rem; color: var(--surface-hover); margin-bottom: 1rem;">
+                <i class="fa-solid fa-qrcode"></i>
+            </div>
+            <h1 id="error-title">Welcome to ShareQR</h1>
+            <p id="error-desc" class="description">Scan a valid QR code to view content.</p>
+            <a href="https://play.google.com/store/apps" class="btn">
+                <i class="fa-brands fa-google-play"></i> Get the App
+            </a>
         </div>
 
-        <!-- CONTENT DISPLAY -->
-        <div id="content-view" class="content-card">
-            <div class="media-container" id="media-wrapper">
-                <!-- Image or Video injected here -->
-            </div>
-            <h2 id="content-title">Content Title</h2>
-            <p id="content-desc">Content description goes here...</p>
+        <!-- CONTENT VIEW -->
+        <div id="content-view" class="hidden">
+            <div class="card">
+                <div class="media-viewer" id="media-wrapper"></div>
 
-            <div class="meta-info">
-                <span id="content-date">Uploaded recently</span>
-                <span>Shared via ShareQR</span>
+                <h1 id="content-title"></h1>
+                <p id="content-desc" class="description"></p>
+
+                <div id="metadata"
+                    style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem; font-size: 0.9rem; color: var(--text-muted);">
+                    <span><i class="fa-regular fa-calendar"></i> <span id="content-date"></span></span>
+                </div>
+
+                <!-- Action Buttons -->
+                <div style="display: flex; flex-direction: column; gap: 1rem; align-items: center;">
+                    <a id="download-btn" class="btn" download>
+                        <i class="fa-solid fa-download"></i> Download Content
+                    </a>
+
+                    <button id="share-btn" class="btn btn-secondary">
+                        <i class="fa-solid fa-share-nodes"></i> Share this Page
+                    </button>
+                </div>
             </div>
 
-            <div style="margin-top: 2rem; text-align: center;">
-                <a href="#" class="cta-button" style="width: 100%; box-sizing: border-box;" id="download-btn"
-                    download>Download Content</a>
+            <!-- MARKETING / BRANDING SECTION -->
+            <div class="branding-section">
+                <div class="branding-title">Powered by BharatTeck</div>
+                <h2 style="margin: 0.5rem 0 0 0; font-size: 1.5rem;">Smart IT & Digital Solutions</h2>
+                <p style="color: var(--text-muted);">Transforming businesses with next-gen technology.</p>
+
+                <div class="service-grid">
+                    <div class="service-item"><i class="fa-solid fa-globe"></i> Website Dev</div>
+                    <div class="service-item"><i class="fa-solid fa-mobile-screen"></i> Mobile Apps</div>
+                    <div class="service-item"><i class="fa-solid fa-qrcode"></i> QR Solutions</div>
+                    <div class="service-item"><i class="fa-solid fa-robot"></i> Automation</div>
+                </div>
+
+                <div style="margin-top: 2rem;">
+                    <p style="font-weight: 600; margin-bottom: 1rem;">Have a project in mind?</p>
+                    <div class="contact-grid">
+                        <a href="https://wa.me/919876543210" class="contact-btn" title="Chat on WhatsApp"><i
+                                class="fa-brands fa-whatsapp" style="color: #25D366;"></i></a>
+                        <a href="tel:+919876543210" class="contact-btn" title="Call Us"><i class="fa-solid fa-phone"
+                                style="color: var(--primary);"></i></a>
+                        <a href="mailto:contact@bharatteck.com" class="contact-btn" title="Email Us"><i
+                                class="fa-solid fa-envelope" style="color: var(--text-main);"></i></a>
+                    </div>
+                </div>
             </div>
         </div>
+
     </main>
 
-    <div id="debug-log"></div>
-
     <footer>
-        &copy; 2026 ShareQR. All rights reserved.
+        <p>&copy; 2026 ShareQR Platform. All rights reserved.</p>
+        <p style="opacity: 0.5; font-size: 0.75rem;">Secure content delivery by BharatTeck</p>
     </footer>
 
     <script>
-        // --- GLOBAL ERROR HANDLING ---
-        function logError(msg) {
-            const logEl = document.getElementById('debug-log');
-            if (logEl) {
-                logEl.style.display = 'block';
-                logEl.innerHTML += `<div>[ERROR] ${msg}</div>`;
-            }
-            console.error(msg);
-        }
-
-        window.onerror = function (msg, url, lineNo, columnNo, error) {
-            const string = msg.toLowerCase();
-            const substring = "script error";
-            if (string.indexOf(substring) > -1) {
-                logError('Script Error: See Browser Console for Detail');
-            } else {
-                const message = [
-                    'Message: ' + msg,
-                    'URL: ' + url,
-                    'Line: ' + lineNo,
-                    'Column: ' + columnNo,
-                    'Error object: ' + JSON.stringify(error)
-                ].join(' - ');
-                logError(message);
-            }
-            // Ensure error view is shown if we crash
-            const loadingView = document.getElementById('loading-view');
-            const errorView = document.getElementById('error-view');
-            if (loadingView && errorView) {
-                loadingView.classList.add('hidden');
-                errorView.classList.remove('hidden');
-                errorView.style.display = 'flex';
-                const errText = document.getElementById('error-message');
-                if (errText) errText.innerText = "Something went wrong loading the page.";
-            }
-            return false;
-        };
-
-        // --- DOM ELEMENTS ---
-        const landingView = document.getElementById('landing-view');
-        const loadingView = document.getElementById('loading-view');
-        const errorView = document.getElementById('error-view');
-        const contentView = document.getElementById('content-view');
-
-        const titleEl = document.getElementById('content-title');
-        const descEl = document.getElementById('content-desc');
-        const dateEl = document.getElementById('content-date');
-        const mediaWrapper = document.getElementById('media-wrapper');
-        const downloadBtn = document.getElementById('download-btn');
-        const errorMessage = document.getElementById('error-message');
-
         // --- CONFIGURATION ---
         const SUPABASE_URL = 'https://uemejsbgcgrulexwktir.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_dWqiec8r7R2jPU8koTZuCw_yKIlUqQD';
 
-        // Initialize Client safely
-        let supabaseClient = null;
-        try {
-            if (window.supabase) {
-                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-            } else {
-                throw new Error("Supabase library not loaded");
-            }
-        } catch (e) {
-            logError("Failed to initialize Supabase: " + e.message);
-        }
+        let supabase;
 
-        // --- LOGIC ---
+        // --- ELEMENTS ---
+        const els = {
+            loading: document.getElementById('loading-view'),
+            error: document.getElementById('error-view'),
+            content: document.getElementById('content-view'),
+            media: document.getElementById('media-wrapper'),
+            title: document.getElementById('content-title'),
+            desc: document.getElementById('content-desc'),
+            date: document.getElementById('content-date'),
+            download: document.getElementById('download-btn'),
+            share: document.getElementById('share-btn'),
+            errTitle: document.getElementById('error-title'),
+            errDesc: document.getElementById('error-desc')
+        };
+
+        // --- INIT ---
         document.addEventListener('DOMContentLoaded', async () => {
-            const urlParams = new URLSearchParams(window.location.search);
-            const contentId = urlParams.get('id');
-
-            // If no ID, show landing page, hide loading
-            if (!contentId) {
-                showView(landingView);
-                return;
-            }
-
-            // We are already showing loading-view by default if ID exists (because logic didn't hit above return)
-            // But let's ensure it just in case
-            // showView(loadingView); // already visible
-
-            if (!supabaseClient) {
-                showView(errorView);
-                errorMessage.innerText = "Database connection unavailable.";
-                return;
-            }
-
             try {
-                const { data, error } = await supabaseClient
-                    .from('qr_items')
-                    .select('*')
-                    .eq('id', contentId)
-                    .single();
+                if (window.supabase) {
+                    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                } else {
+                    throw new Error("SDK not loaded");
+                }
 
-                if (error) {
-                    console.error('Supabase Error:', error);
-                    // Check specifically for row not found vs network/auth error
-                    if (error.code === 'PGRST116') { // JSON object returned null (0 rows)
-                        errorMessage.innerText = "This content does not exist or has been deleted.";
-                    } else {
-                        errorMessage.innerText = "Error fetching data: " + error.message;
-                        // Hint about RLS if it's a permission denied
-                        if (error.message.includes('policy') || error.code === '42501') {
-                            logError("RLS Permission Denied. Please enable public read access on 'qr_items'.");
-                        }
-                    }
-                    showView(errorView);
+                const params = new URLSearchParams(window.location.search);
+                const id = params.get('id');
+
+                if (!id) {
+                    showError("ShareQR Viewer", "Please scan a valid QR code to view content.");
                     return;
                 }
 
-                if (!data) {
-                    showView(errorView);
-                    return;
-                }
+                await fetchContent(id);
 
-                renderContent(data);
-                showView(contentView);
-
-            } catch (err) {
-                console.error('Unexpected error:', err);
-                logError(err.message);
-                showView(errorView);
+            } catch (e) {
+                console.error(e);
+                showError("System Error", "Could not load the core system. Please try again.");
             }
         });
 
-        function showView(element) {
-            // Hide all first
-            [landingView, loadingView, errorView, contentView].forEach(el => {
-                if (el) el.classList.add('hidden');
-            });
+        // --- LOGIC ---
+        async function fetchContent(id) {
+            try {
+                const { data, error } = await supabase
+                    .from('qr_items')
+                    .select('*')
+                    .eq('id', id)
+                    .single();
 
-            if (element) {
-                element.classList.remove('hidden');
-
-                // Restore display property override from CSS class
-                if (element === contentView) {
-                    element.style.display = 'block';
-                } else if (element === landingView) {
-                    element.style.display = 'block';
-                } else {
-                    element.style.display = 'flex';
+                if (error || !data) {
+                    showError("Content Not Found", "This QR code link may be expired or deleted.");
+                    return;
                 }
+
+                render(data);
+
+            } catch (err) {
+                showError("Connection Error", "Please check your internet connection.");
             }
         }
 
-        function renderContent(item) {
-            titleEl.textContent = item.title || 'Untitled';
-            descEl.textContent = item.description || 'No description provided.';
+        function render(item) {
+            els.loading.classList.add('hidden');
+            els.content.classList.remove('hidden');
 
-            if (item.created_at) {
-                dateEl.textContent = new Date(item.created_at).toLocaleDateString();
-            }
+            els.title.innerText = item.title || "Untitled Content";
+            els.desc.innerText = item.description || "";
+            els.date.innerText = item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Recently';
 
-            // Media Handling
-            mediaWrapper.innerHTML = '';
+            // Media
             if (item.file_url) {
-                const url = item.file_url;
-                // Simple extension check - in production better to use metadata or try/catch generic video
-                const ext = url.split('.').pop().split('?')[0].toLowerCase();
-                const isVideo = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv'].includes(ext);
-
-                downloadBtn.href = url;
+                els.download.href = item.file_url;
+                const ext = item.file_url.split('.').pop().split('?')[0].toLowerCase();
+                const isVideo = ['mp4', 'mov', 'webm'].includes(ext);
 
                 if (isVideo) {
-                    const video = document.createElement('video');
-                    video.src = url;
-                    video.controls = true;
-                    video.setAttribute('playsinline', '');
-                    video.style.width = '100%';
-                    mediaWrapper.appendChild(video);
+                    els.media.innerHTML = `<video src="${item.file_url}" controls playsinline style="width:100%"></video>`;
                 } else {
-                    const img = document.createElement('img');
-                    img.src = url;
-                    img.alt = item.title;
-                    img.style.maxWidth = '100%';
-                    mediaWrapper.appendChild(img);
+                    els.media.innerHTML = `<img src="${item.file_url}" alt="Content Preview" />`;
                 }
             } else {
-                mediaWrapper.innerHTML = '<div style="padding: 2rem; color: #666;">No media attached</div>';
-                downloadBtn.style.display = 'none';
+                els.media.innerHTML = `<div style="padding:3rem; color:gray">No Preview Available</div>`;
+                els.download.style.display = 'none'; // Hide download if no file
             }
+
+            // Web Share API
+            els.share.onclick = async () => {
+                const shareData = {
+                    title: 'Shared via ShareQR',
+                    text: `Check this content: ${item.title}`,
+                    url: window.location.href
+                };
+
+                try {
+                    if (navigator.share) {
+                        await navigator.share(shareData);
+                    } else {
+                        await navigator.clipboard.writeText(window.location.href);
+                        alert('Link copied to clipboard!');
+                    }
+                } catch (err) {
+                    console.log('Share dismissed');
+                }
+            };
+        }
+
+        function showError(title, desc) {
+            els.loading.classList.add('hidden');
+            els.content.classList.add('hidden');
+            els.error.classList.remove('hidden');
+            els.errTitle.innerText = title;
+            els.errDesc.innerText = desc;
         }
     </script>
 </body>
